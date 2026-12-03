@@ -6,7 +6,7 @@ import random
 import re
 import sys
 import time
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 import requests
 from bs4 import BeautifulSoup
@@ -197,6 +197,14 @@ def download(url, args, stop_event=None, visited_urls=None, redirect_depth=0):
 
         # Use the session for persistent cookies
         html_page = session.get(URL, headers=headers, timeout=30)
+        if html_page.status_code == 404:
+            parts = urlsplit(URL)
+            if parts.hostname in ("voe.sx", "www.voe.sx"):
+                match = re.fullmatch(r"(/(?:e/)?[a-z0-9]{12})/[^/]+/?", parts.path)
+                if match:
+                    short_url = parts._replace(path=match.group(1), fragment="").geturl()
+                    print("[*] Filename URL returned 404. Retrying with the VOE file ID.")
+                    return download(short_url, args, stop_event, visited_urls, redirect_depth + 1)
         html_page.raise_for_status()  # Raise exception for 4XX/5XX responses
 
         # Check abort after request

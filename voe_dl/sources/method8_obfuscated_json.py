@@ -17,15 +17,21 @@ def find_sources(soup, html_text, url):
             continue
         try:
             if isinstance(result, dict):
-                if 'direct_access_url' in result:
-                    source_json = {"mp4": result['direct_access_url']}
+                direct = result.get('direct_access_url')
+                stream = result.get('source')
+                if result.get('direct_access_allowed') is not False and isinstance(direct, str) and direct.strip():
+                    source_json = {"mp4": direct.strip()}
                     print("[+] Found direct .mp4 URL in obfuscated JSON")
-                elif 'source' in result:
-                    source_json = {"hls": result['source']}
+                elif isinstance(stream, str) and stream.strip():
+                    source_json = {"hls": stream.strip()}
                     print("[+] Found .m3u8 URL in obfuscated JSON")
-                elif any(k in result for k in ("mp4", "hls")):
-                    source_json = result
-                    print("[+] Found media URL in obfuscated JSON")
+                else:
+                    source_json = {
+                        k: result[k].strip() for k in ("mp4", "hls")
+                        if isinstance(result.get(k), str) and result[k].strip()
+                    }
+                    if source_json:
+                        print("[+] Found media URL in obfuscated JSON")
             elif isinstance(result, str):
                 mp4_m = re.search(r'(https?://[^\s"]+\.mp4[^\s"]*)', result)
                 m3u8_m = re.search(r'(https?://[^\s"]+\.m3u8[^\s"]*)', result)
