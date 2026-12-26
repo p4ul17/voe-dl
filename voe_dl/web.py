@@ -50,11 +50,15 @@ class ConflictError(ValueError):
 
 class Config(object):
     def __init__(self, output_dir, data_dir, host="0.0.0.0", port=8080, max_concurrent=1,
-                 proxy=None, auth_user="", auth_password="", verbose=False):
+                 proxy=None, auth_user="", auth_password="", verbose=False, temp_dir=None):
         self.host = host
         self.port = int(port)
         self.output_dir = str(Path(output_dir).expanduser().resolve())
         self.data_dir = str(Path(data_dir).expanduser().resolve())
+        if temp_dir:
+            self.temp_dir = str(Path(temp_dir).expanduser().resolve())
+        else:
+            self.temp_dir = os.path.join(self.data_dir, "tmp")
         self.max_concurrent = max(1, int(max_concurrent))
         self.proxy = proxy or None
         self.auth_user = (auth_user or "").strip()
@@ -251,6 +255,7 @@ class QueueManager(object):
         self._queue_path = os.path.join(self.config.data_dir, "queue.json")
         os.makedirs(self.config.output_dir, exist_ok=True)
         os.makedirs(self.config.data_dir, exist_ok=True)
+        os.makedirs(self.config.temp_dir, exist_ok=True)
         self._load()
 
     # -- lifecycle ---------------------------------------------------------
@@ -342,6 +347,7 @@ class QueueManager(object):
                 "settings": {
                     "max_concurrent": self.config.max_concurrent,
                     "output_dir": self.config.output_dir,
+                    "temp_dir": self.config.temp_dir,
                 },
             }
 
@@ -436,6 +442,7 @@ class QueueManager(object):
     def _execute(self, job):
         args = SimpleNamespace(
             output_dir=self.config.output_dir,
+            temp_dir=self.config.temp_dir,
             name=job.name,
             dry_run=False,
             proxy=self.config.proxy,
@@ -811,6 +818,8 @@ def build_parser():
                         help="Directory where videos are saved (env: VOE_DL_OUTPUT_DIR)")
     parser.add_argument("--data-dir", default=os.environ.get("VOE_DL_DATA_DIR", os.path.join(os.path.expanduser("~"), ".voe-dl")),
                         help="Directory for the persistent download queue (env: VOE_DL_DATA_DIR)")
+    parser.add_argument("--temp-dir", default=os.environ.get("VOE_DL_TEMP_DIR") or None,
+                        help="Directory for incomplete .part/.ytdl files (env: VOE_DL_TEMP_DIR; default: <data-dir>/tmp)")
     parser.add_argument("--max-concurrent", type=int, default=_env_int("VOE_DL_MAX_CONCURRENT", 1),
                         help="Number of downloads to run in parallel (env: VOE_DL_MAX_CONCURRENT)")
     parser.add_argument("--proxy", default=os.environ.get("VOE_DL_PROXY") or None,
@@ -841,6 +850,7 @@ def main(argv=None):
         auth_user=args.auth_user,
         auth_password=args.auth_password,
         verbose=args.verbose,
+        temp_dir=args.temp_dir,
     )
     if config.proxy:
         session.proxies = {"http": config.proxy, "https": config.proxy}
@@ -866,6 +876,7 @@ def main(argv=None):
 
     print("[voe-dl-web] Serving web UI on http://%s:%d" % (config.host, config.port))
     print("[voe-dl-web] Downloads: %s" % config.output_dir)
+    print("[voe-dl-web] Temp files: %s" % config.temp_dir)
     print("[voe-dl-web] Data: %s (parallel downloads: %d)" % (config.data_dir, config.max_concurrent))
     if config.auth_password:
         print("[voe-dl-web] HTTP basic auth enabled (user: %s)" % config.auth_user)

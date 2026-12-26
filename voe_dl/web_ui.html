@@ -329,6 +329,7 @@
   function renderSettings() {
     var parts = [];
     if (state.settings.output_dir) parts.push("Saving to " + state.settings.output_dir);
+    if (state.settings.temp_dir) parts.push("temp files in " + state.settings.temp_dir);
     if (state.settings.max_concurrent) parts.push("up to " + state.settings.max_concurrent + " parallel download" + (state.settings.max_concurrent === 1 ? "" : "s"));
     settingsLine.textContent = parts.length ? parts.join(" · ") : "Ready";
   }

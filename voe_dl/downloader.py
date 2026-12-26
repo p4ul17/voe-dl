@@ -179,6 +179,10 @@ def download(url, args, stop_event=None, visited_urls=None, redirect_depth=0):
     custom_name = args.name if hasattr(args, 'name') else None
     dry_run = args.dry_run if hasattr(args, 'dry_run') else False
     progress_callback = args.progress_callback if hasattr(args, 'progress_callback') else None
+    temp_dir = args.temp_dir if hasattr(args, 'temp_dir') else None
+    if temp_dir:
+        temp_dir = os.fspath(temp_dir)
+        os.makedirs(temp_dir, exist_ok=True)
 
     # Add a small random delay to mimic human behavior
     for _ in range(10):  # Split sleep into smaller chunks for responsiveness
@@ -358,7 +362,7 @@ def download(url, args, stop_event=None, visited_urls=None, redirect_depth=0):
                                 pass
 
                     ydl_opts = {
-                        'outtmpl': os.path.join(args.output_dir, name),
+                        'outtmpl': name if temp_dir else os.path.join(args.output_dir, name),
                         'quiet': False,
                         'no_warnings': False,
                         'http_headers': headers,
@@ -368,6 +372,8 @@ def download(url, args, stop_event=None, visited_urls=None, redirect_depth=0):
                         'fragment_retries': STREAM_RETRY_COUNT,
                         'retry_sleep_functions': STREAM_RETRY_SLEEP_FUNCTIONS,
                     }
+                    if temp_dir:
+                        ydl_opts['paths'] = {'home': os.fspath(args.output_dir), 'temp': temp_dir}
                     with YoutubeDL(ydl_opts) as ydl:
                         try:
                             ydl.download([link])
@@ -426,7 +432,7 @@ def download(url, args, stop_event=None, visited_urls=None, redirect_depth=0):
                                 pass
 
                     ydl_opts = {
-                        'outtmpl': os.path.join(args.output_dir, name),
+                        'outtmpl': name if temp_dir else os.path.join(args.output_dir, name),
                         'quiet': False,
                         'no_warnings': False,
                         'http_headers': headers,
@@ -436,6 +442,8 @@ def download(url, args, stop_event=None, visited_urls=None, redirect_depth=0):
                         'fragment_retries': STREAM_RETRY_COUNT,
                         'retry_sleep_functions': STREAM_RETRY_SLEEP_FUNCTIONS,
                     }
+                    if temp_dir:
+                        ydl_opts['paths'] = {'home': os.fspath(args.output_dir), 'temp': temp_dir}
                     with YoutubeDL(ydl_opts) as ydl:
                         try:
                             ydl.download([link])

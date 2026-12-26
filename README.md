@@ -154,6 +154,13 @@ voe-dl -d downloads
 ```
 Attention: The target directory must be existent when running the script
 
+Use `--temp-dir` to keep incomplete `.part`/`.ytdl` files out of the output
+directory; they are moved to the output directory only when the download
+finishes:
+```bash
+voe-dl -u https://voe.sx/yourvideo -d downloads --temp-dir downloads/.temp
+```
+
 ---
 
 ## 🌐 Web UI & Download Queue (Docker / Synology DSM)
@@ -162,6 +169,13 @@ For headless use (for example on a Synology NAS) `voe-dl` includes a small web
 interface with a persistent download queue. Jobs survive restarts, interrupted
 downloads are resumed, and every job shows live progress, its log, and
 cancel/retry/remove actions.
+
+Incomplete files (`.part`, `.ytdl`, HLS fragments and other intermediate
+yt-dlp files) are kept in the temp directory, which defaults to `/data/tmp`
+(inside the `/data` mount). Only fully finished videos are moved to
+`/downloads`, so the output folder never contains half-written files. Set
+`VOE_DL_TEMP_DIR` to change the location; leftover files in the temp folder
+can be deleted whenever no download is running.
 
 > **Note:** This is not a Synology Download Station plugin. Download Station
 > only accepts direct download URLs, while voe.sx links have to be resolved
@@ -213,6 +227,7 @@ Then open `http://<host>:8080`.
 | `VOE_DL_PORT` | `8080` | Listen port |
 | `VOE_DL_OUTPUT_DIR` | `/downloads` | Folder for finished videos |
 | `VOE_DL_DATA_DIR` | `/data` | Folder for the persistent queue (`queue.json`) |
+| `VOE_DL_TEMP_DIR` | `/data/tmp` | Folder for incomplete `.part`/`.ytdl`/fragment files |
 | `VOE_DL_MAX_CONCURRENT` | `1` | Number of simultaneous downloads |
 | `VOE_DL_PROXY` | – | Optional HTTP/HTTPS proxy URL |
 | `VOE_DL_AUTH_USER` | `admin` | Basic auth username (used when a password is set) |
@@ -261,6 +276,7 @@ This will print all available options:
 --name                  Custom filename for downloaded videos
 --numbering             Enable episode numbering (S##E## format)
 --dry-run               Test download process without actually downloading
+--temp-dir              Store incomplete .part/.ytdl files in this directory
 --no-pipe               Download normally even when stdout is piped
 ```
 

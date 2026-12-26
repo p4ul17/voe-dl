@@ -74,6 +74,68 @@ class ProgressCallbackTests(unittest.TestCase):
             finished = [event for event in events if event.get("status") == "finished"][-1]
             self.assertTrue(str(finished.get("filename", "")).endswith("movie_download.mp4"))
 
+    def test_incomplete_files_stay_out_of_output_dir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            media_dir = os.path.join(tmp, "media")
+            output_dir = os.path.join(tmp, "downloads")
+            temp_dir = os.path.join(tmp, "work")
+            os.makedirs(media_dir)
+            os.makedirs(output_dir)
+            payload = b"x" * 300000
+            with open(os.path.join(media_dir, "movie.mp4"), "wb") as handle:
+                handle.write(payload)
+            server = http.server.ThreadingHTTPServer(
+                ("127.0.0.1", 0), functools.partial(QuietHandler, directory=media_dir)
+            )
+            thread = threading.Thread(
+                target=server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True
+            )
+            thread.start()
+
+            def stop_server():
+                server.shutdown()
+                thread.join(5)
+                server.server_close()
+
+            self.addCleanup(stop_server)
+            base = "http://127.0.0.1:%d" % server.server_address[1]
+            with open(os.path.join(media_dir, "page.html"), "w", encoding="utf-8") as handle:
+                handle.write(player_page({"direct_access_url": base + "/movie.mp4"}))
+
+            observed = {"partial_in_temp": False, "partial_in_output": False}
+
+            def on_progress(data):
+                if data.get("status") != "downloading":
+                    return
+                tmpfilename = data.get("tmpfilename")
+                if tmpfilename:
+                    tmpfilename = os.path.abspath(str(tmpfilename))
+                    if (
+                        os.path.dirname(tmpfilename) == os.path.abspath(temp_dir)
+                        and tmpfilename.endswith(".part")
+                    ):
+                        observed["partial_in_temp"] = True
+                for name in os.listdir(output_dir):
+                    if name.endswith((".part", ".ytdl")) or "Frag" in name:
+                        observed["partial_in_output"] = True
+
+            args = SimpleNamespace(
+                output_dir=output_dir,
+                temp_dir=temp_dir,
+                name="movie_download",
+                dry_run=False,
+                proxy=None,
+                progress_callback=on_progress,
+            )
+            with patch.object(downloader.time, "sleep"), patch.object(downloader, "PIPED", False):
+                result = downloader.download(base + "/page.html", args)
+
+            self.assertTrue(result)
+            self.assertTrue(observed["partial_in_temp"])
+            self.assertFalse(observed["partial_in_output"])
+            self.assertEqual(os.listdir(output_dir), ["movie_download.mp4"])
+            self.assertEqual(os.listdir(temp_dir), [])
+
 
 if __name__ == "__main__":
     unittest.main()

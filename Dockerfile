@@ -6,6 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     VOE_DL_PORT=8080 \
     VOE_DL_OUTPUT_DIR=/downloads \
     VOE_DL_DATA_DIR=/data \
+    VOE_DL_TEMP_DIR=/data/tmp \
     VOE_DL_MAX_CONCURRENT=1
 
 RUN apt-get update \
@@ -16,7 +17,7 @@ WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
 COPY voe_dl ./voe_dl
 RUN pip install --no-cache-dir . \
-    && mkdir -p /data /downloads
+    && mkdir -p /data /data/tmp /downloads
 
 WORKDIR /data
 VOLUME ["/downloads", "/data"]

@@ -42,6 +42,7 @@ def parse_arguments():
     parser.add_argument("-w", "--workers", type=int, default=4, help="Parallel downloads for -l (default: 4)")
     parser.add_argument("-p", "--proxy", type=str, dest="proxy", help="Specify a proxy url to use, currently only accepting http:// and https:// urls.")
     parser.add_argument("-d", "--directoy", type=pathlib.Path, dest="output_dir", default=pathlib.Path("."), help="Specify the output directory")
+    parser.add_argument("--temp-dir", type=pathlib.Path, dest="temp_dir", default=None, help="Store incomplete .part/.ytdl files in this directory (default: output directory)")
     parser.add_argument("--name", help="Base name for output files (used with --numbering or placeholders)")
     parser.add_argument("--numbering", action="store_true", help="Add S01E01-style numbering based on line order")
     parser.add_argument("--dry-run", action="store_true", help="Print actions without downloading")

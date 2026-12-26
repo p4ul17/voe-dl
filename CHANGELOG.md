@@ -10,9 +10,11 @@ All notable changes to this project will be documented in this file.
 - `voe-dl-web` command (`python -m voe_dl.web`): a dependency-free web interface with a persistent download queue, live progress, per-job logs, cancel/retry/remove actions, configurable concurrency and optional HTTP basic auth
 - `Dockerfile`, `docker-compose.yml` and a GitHub Actions workflow that builds and publishes multi-arch (`linux/amd64`, `linux/arm64`) images to GitHub Container Registry
 - `--no-pipe` flag and `VOE_DL_NO_PIPE=1` environment variable to download normally while stdout is piped (addresses the use case in #68)
+- `--temp-dir` flag and `VOE_DL_TEMP_DIR` environment variable to keep incomplete `.part`/`.ytdl`/fragment files out of the output directory; only finished files are moved there
 
 ### Changed
 - `download()` accepts an optional `args.progress_callback` that receives yt-dlp progress dictionaries
+- The web UI stores temporary files in `/data/tmp` by default (inside the `/data` volume), keeping `/downloads` clean
 
 ---
 
