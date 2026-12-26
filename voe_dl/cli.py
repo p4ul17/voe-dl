@@ -5,10 +5,10 @@ import signal
 import sys
 import time
 
+from voe_dl import downloader, piping
 from voe_dl.abort import _global_stop_event, delpartfiles, prompt_partial_file_cleanup, signal_handler
 from voe_dl.downloader import download, list_dl
 from voe_dl.http_client import session
-from voe_dl.piping import PIPED
 
 
 def get_version_history():
@@ -42,14 +42,20 @@ def parse_arguments():
     parser.add_argument("-w", "--workers", type=int, default=4, help="Parallel downloads for -l (default: 4)")
     parser.add_argument("-p", "--proxy", type=str, dest="proxy", help="Specify a proxy url to use, currently only accepting http:// and https:// urls.")
     parser.add_argument("-d", "--directoy", type=pathlib.Path, dest="output_dir", default=pathlib.Path("."), help="Specify the output directory")
+    parser.add_argument("--temp-dir", type=pathlib.Path, dest="temp_dir", default=None, help="Store incomplete .part/.ytdl files in this directory (default: output directory)")
     parser.add_argument("--name", help="Base name for output files (used with --numbering or placeholders)")
     parser.add_argument("--numbering", action="store_true", help="Add S01E01-style numbering based on line order")
     parser.add_argument("--dry-run", action="store_true", help="Print actions without downloading")
+    parser.add_argument("--no-pipe", action="store_true", help="Download normally even when stdout is piped instead of only printing the resolved link")
     return parser.parse_args()
 
 
 def main():
     args = parse_arguments()
+
+    if args.no_pipe:
+        piping.disable_piping()
+        downloader.PIPED = False
 
     # Register signal handler once for the entire process
     signal.signal(signal.SIGINT, signal_handler)
@@ -98,7 +104,7 @@ def main():
                 prompt_partial_file_cleanup()
             elif result:
                 # only delete the .part file if the download succeeded
-                if not PIPED:
+                if not piping.PIPED:
                     print("[*] Cleaning up temporary files...")
                 delpartfiles()
             else:
