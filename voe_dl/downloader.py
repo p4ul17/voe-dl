@@ -178,6 +178,7 @@ def download(url, args, stop_event=None, visited_urls=None, redirect_depth=0):
     visited_urls.add(URL)
     custom_name = args.name if hasattr(args, 'name') else None
     dry_run = args.dry_run if hasattr(args, 'dry_run') else False
+    progress_callback = args.progress_callback if hasattr(args, 'progress_callback') else None
 
     # Add a small random delay to mimic human behavior
     for _ in range(10):  # Split sleep into smaller chunks for responsiveness
@@ -350,6 +351,11 @@ def download(url, args, stop_event=None, visited_urls=None, redirect_depth=0):
                     def progress_hook(d):
                         if stop_event and stop_event.is_set():
                             raise DownloadAbortedException("Download aborted by user")
+                        if progress_callback:
+                            try:
+                                progress_callback(d)
+                            except Exception:
+                                pass
 
                     ydl_opts = {
                         'outtmpl': os.path.join(args.output_dir, name),
@@ -413,6 +419,11 @@ def download(url, args, stop_event=None, visited_urls=None, redirect_depth=0):
                     def progress_hook(d):
                         if stop_event and stop_event.is_set():
                             raise DownloadAbortedException("Download aborted by user")
+                        if progress_callback:
+                            try:
+                                progress_callback(d)
+                            except Exception:
+                                pass
 
                     ydl_opts = {
                         'outtmpl': os.path.join(args.output_dir, name),
