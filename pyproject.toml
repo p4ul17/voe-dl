@@ -14,6 +14,7 @@ dependencies = [
 
 [project.scripts]
 voe-dl = "voe_dl.cli:main"
+voe-dl-web = "voe_dl.web:main"
 
 [build-system]
 requires = ["hatchling"]

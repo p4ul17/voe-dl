@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [Unreleased] - Web UI, Persistent Queue and Docker
+
+### Added
+- `voe-dl-web` command (`python -m voe_dl.web`): a dependency-free web interface with a persistent download queue, live progress, per-job logs, cancel/retry/remove actions, configurable concurrency and optional HTTP basic auth
+- `Dockerfile`, `docker-compose.yml` and a GitHub Actions workflow that builds and publishes multi-arch (`linux/amd64`, `linux/arm64`) images to GitHub Container Registry
+- `--no-pipe` flag and `VOE_DL_NO_PIPE=1` environment variable to download normally while stdout is piped (addresses the use case in #68)
+
+### Changed
+- `download()` accepts an optional `args.progress_callback` that receives yt-dlp progress dictionaries
+
+---
+
 ## [v1.9.0] - Modularization
 **Release Date**: 2026-08-01
 

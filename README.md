@@ -138,6 +138,10 @@ When stdout is piped, `voe-dl` resolves the video and prints only the direct dow
 ```bash
 voe-dl -u https://voe.sx/yourvideo | xargs -I{} wget {}
 ```
+To download normally even when stdout is piped, pass `--no-pipe` or set `VOE_DL_NO_PIPE=1`:
+```bash
+voe-dl -u https://voe.sx/yourvideo --no-pipe 2>&1 | tee download.log
+```
 
 ---
 
@@ -149,6 +153,75 @@ But this can be changed using the `-d` option to specify a target directory.
 voe-dl -d downloads
 ```
 Attention: The target directory must be existent when running the script
+
+---
+
+## 🌐 Web UI & Download Queue (Docker / Synology DSM)
+
+For headless use (for example on a Synology NAS) `voe-dl` includes a small web
+interface with a persistent download queue. Jobs survive restarts, interrupted
+downloads are resumed, and every job shows live progress, its log, and
+cancel/retry/remove actions.
+
+> **Note:** This is not a Synology Download Station plugin. Download Station
+> only accepts direct download URLs, while voe.sx links have to be resolved
+> with browser-like headers first. The container resolves and downloads the
+> video itself and saves it to the mounted downloads folder, where File Station
+> and DSM media apps can use it.
+
+### Run with Docker
+
+The included GitHub Actions workflow publishes multi-arch images
+(`linux/amd64`, `linux/arm64`) to `ghcr.io/<repository-owner>/voe-dl:latest`:
+
+```bash
+docker run -d \
+  --name voe-dl \
+  --restart unless-stopped \
+  -p 8080:8080 \
+  -v /volume1/docker/voe-dl/downloads:/downloads \
+  -v /volume1/docker/voe-dl/data:/data \
+  ghcr.io/p4ul17/voe-dl:latest
+```
+
+Or build and run it from this repository with Docker Compose:
+
+```bash
+docker compose up -d --build
+```
+
+Then open `http://<host>:8080`.
+
+### Synology DSM (Container Manager)
+
+1. Create the folders `docker/voe-dl/downloads` (finished videos) and
+   `docker/voe-dl/data` (queue state) in a shared folder, e.g. under
+   `/volume1/docker/voe-dl/`.
+2. In **Container Manager**, either:
+   - **Project → Create**: use this repository's `docker-compose.yml` and
+     adjust the volume paths to the folders above, or
+   - **Registry**: download `ghcr.io/p4ul17/voe-dl:latest` and create a
+     container with port `8080` and the two volume mounts `/downloads` and
+     `/data`.
+3. Open `http://<nas-ip>:8080` and paste your voe.sx links.
+
+### Configuration
+
+| Variable | Default | Description |
+|---|---|---|
+| `VOE_DL_HOST` | `0.0.0.0` | Listen address |
+| `VOE_DL_PORT` | `8080` | Listen port |
+| `VOE_DL_OUTPUT_DIR` | `/downloads` | Folder for finished videos |
+| `VOE_DL_DATA_DIR` | `/data` | Folder for the persistent queue (`queue.json`) |
+| `VOE_DL_MAX_CONCURRENT` | `1` | Number of simultaneous downloads |
+| `VOE_DL_PROXY` | – | Optional HTTP/HTTPS proxy URL |
+| `VOE_DL_AUTH_USER` | `admin` | Basic auth username (used when a password is set) |
+| `VOE_DL_AUTH_PASSWORD` | – | Set to enable HTTP basic auth for the web UI |
+| `VOE_DL_LOG_REQUESTS` | `0` | Set to `1` to log HTTP requests |
+
+Run the server without Docker via `uv run voe-dl-web` (or `voe-dl-web` after
+`pip install .`); see `voe-dl-web --help` for `--output-dir`, `--data-dir`,
+`--port`, `--max-concurrent`, `--auth-user` and `--auth-password`.
 
 ---
 
@@ -188,6 +261,7 @@ This will print all available options:
 --name                  Custom filename for downloaded videos
 --numbering             Enable episode numbering (S##E## format)
 --dry-run               Test download process without actually downloading
+--no-pipe               Download normally even when stdout is piped
 ```
 
 ---

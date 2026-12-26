@@ -22,5 +22,10 @@ __pycache__/
 # IDE and editor files
 .vscode/
 
+# Web UI local state and downloads
+data/
+downloads/
+queue.json
+
 # Exceptions
 !links.txt

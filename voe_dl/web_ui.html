@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>voe-dl queue</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f6fb;
+    --bg-grad: radial-gradient(circle at 15% 0%, #e6ecff 0%, transparent 45%), radial-gradient(circle at 100% 10%, #e8fbf5 0%, transparent 40%);
+    --card: #ffffff;
+    --card-soft: #f7f8fc;
+    --border: #dde2ee;
+    --text: #1b2130;
+    --muted: #667085;
+    --accent: #3657d6;
+    --accent-hover: #2b46b3;
+    --accent-soft: #e8edff;
+    --green: #12805c;
+    --green-soft: #e3f7ef;
+    --red: #b42318;
+    --red-soft: #fdecea;
+    --amber: #a15c07;
+    --amber-soft: #fdf1dc;
+    --gray-soft: #eef0f5;
+    --blue: #1f6feb;
+    --blue-soft: #e6f0ff;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px -12px rgba(16, 24, 40, .18);
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1118;
+      --bg-grad: radial-gradient(circle at 15% 0%, #1a2340 0%, transparent 45%), radial-gradient(circle at 100% 10%, #10261f 0%, transparent 40%);
+      --card: #161b26;
+      --card-soft: #1c2230;
+      --border: #2a3345;
+      --text: #e8ecf5;
+      --muted: #97a1b4;
+      --accent: #7c95ff;
+      --accent-hover: #9aadff;
+      --accent-soft: #202a4d;
+      --green: #4cd6a4;
+      --green-soft: #12302a;
+      --red: #ff8a7a;
+      --red-soft: #3a1c1a;
+      --amber: #f2b35c;
+      --amber-soft: #3a2c16;
+      --gray-soft: #232b3b;
+      --blue: #79b0ff;
+      --blue-soft: #1a2a47;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 30px -14px rgba(0, 0, 0, .7);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: var(--bg-grad), var(--bg);
+    color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 28px 18px 64px; }
+  .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; font-weight: 700; }
+  h1 .accent { color: var(--accent); }
+  .sub { margin: 4px 0 0; color: var(--muted); font-size: 13px; word-break: break-word; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .add-card { padding: 18px; margin-bottom: 18px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .hint { color: var(--muted); font-weight: 400; }
+  textarea, input[type="text"] {
+    width: 100%;
+    font: inherit;
+    color: var(--text);
+    background: var(--card-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  textarea { resize: vertical; min-height: 96px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+  textarea:focus, input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .form-row { display: flex; gap: 12px; align-items: flex-end; margin-top: 12px; }
+  .field { flex: 1; min-width: 0; }
+  .add-card .hint { margin: 10px 0 0; font-size: 12.5px; }
+  .add-card code { background: var(--gray-soft); padding: 1px 5px; border-radius: 5px; font-size: 12px; }
+  .btn {
+    font: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-soft);
+    color: var(--text);
+    padding: 9px 16px;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, opacity .15s, transform .05s;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  @media (prefers-color-scheme: dark) { .btn.primary { color: #0d1020; } }
+  .btn.ghost { background: transparent; }
+  .btn.small { padding: 5px 10px; font-size: 12.5px; border-radius: 8px; }
+  .btn.danger:hover:not(:disabled) { border-color: var(--red); color: var(--red); }
+  .error {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: var(--red-soft);
+    color: var(--red);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; text-align: center; }
+  .stat-num { display: block; font-size: 20px; font-weight: 700; line-height: 1.2; }
+  .stat-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  @media (max-width: 560px) {
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .form-row { flex-direction: column; align-items: stretch; }
+  }
+  .jobs { display: flex; flex-direction: column; gap: 12px; }
+  .job { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+  .job-head { display: flex; align-items: center; gap: 10px; }
+  .job-title { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .job-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .job-id { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .job-url { margin-top: 3px; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+  .pill { flex: none; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; letter-spacing: .03em; }
+  .pill-queued { background: var(--gray-soft); color: var(--muted); }
+  .pill-downloading { background: var(--blue-soft); color: var(--blue); }
+  .pill-done { background: var(--green-soft); color: var(--green); }
+  .pill-failed { background: var(--red-soft); color: var(--red); }
+  .pill-canceled { background: var(--amber-soft); color: var(--amber); }
+  .progress { position: relative; height: 8px; border-radius: 999px; background: var(--gray-soft); overflow: hidden; margin-top: 12px; }
+  .progress-fill { height: 100%; width: 0; background: var(--accent); border-radius: inherit; transition: width .4s ease; }
+  .progress.indeterminate .progress-fill { width: 35%; animation: slide 1.3s ease-in-out infinite; }
+  @keyframes slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(320%); } }
+  @media (prefers-reduced-motion: reduce) { .progress.indeterminate .progress-fill { animation: none; width: 100%; opacity: .4; } }
+  .job-meta { margin-top: 6px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .job-error { margin-top: 10px; padding: 9px 12px; border-radius: 9px; background: var(--red-soft); color: var(--red); font-size: 13px; overflow-wrap: anywhere; }
+  .job-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 16px; border: 1px dashed var(--border); border-radius: var(--radius); }
+  .conn { font-size: 12px; color: var(--red); font-weight: 600; }
+  dialog {
+    width: min(760px, calc(100vw - 32px));
+    max-height: min(78vh, 680px);
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .45);
+  }
+  dialog::backdrop { background: rgba(10, 14, 24, .55); }
+  .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .dialog-head h2 { margin: 0; font-size: 15px; }
+  #log-content {
+    margin: 0;
+    padding: 14px 16px;
+    max-height: calc(min(78vh, 680px) - 52px);
+    overflow: auto;
+    font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--card-soft);
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1>voe-dl <span class="accent">queue</span></h1>
+      <p class="sub" id="settings-line">Loading…</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span class="conn" id="conn-state" hidden>Connection lost — retrying…</span>
+      <button id="clear-finished" class="btn ghost" type="button">Clear finished</button>
+    </div>
+  </header>
+
+  <section class="card add-card">
+    <form id="add-form">
+      <label for="urls">Video links</label>
+      <textarea id="urls" rows="4" placeholder="https://voe.sx/xxxxxxxxxxxx&#10;https://voe.sx/yyyyyyyyyyyy" spellcheck="false" required></textarea>
+      <div class="form-row">
+        <div class="field">
+          <label for="name">File name <span class="hint">(optional)</span></label>
+          <input id="name" type="text" placeholder="e.g. My.Show.S01" autocomplete="off">
+        </div>
+        <button id="add-btn" class="btn primary" type="submit">Add to queue</button>
+      </div>
+      <p class="hint">One URL per line. Ctrl+Enter adds. With a name and multiple links, files are numbered as <code>Name_S01E01.mp4</code>. A <code>#: Title</code> line also sets the name.</p>
+      <div id="form-error" class="error" role="alert" hidden></div>
+    </form>
+  </section>
+
+  <section class="stats" aria-label="Queue summary">
+    <div class="stat"><span class="stat-num" id="stat-queued">0</span><span class="stat-label">Queued</span></div>
+    <div class="stat"><span class="stat-num" id="stat-downloading">0</span><span class="stat-label">Downloading</span></div>
+    <div class="stat"><span class="stat-num" id="stat-done">0</span><span class="stat-label">Done</span></div>
+    <div class="stat"><span class="stat-num" id="stat-failed">0</span><span class="stat-label">Failed</span></div>
+    <div class="stat"><span class="stat-num" id="stat-canceled">0</span><span class="stat-label">Canceled</span></div>
+  </section>
+
+  <section id="jobs" class="jobs" aria-live="polite"></section>
+  <div id="empty" class="empty" hidden>No downloads yet. Paste a link above to get started.</div>
+</main>
+
+<dialog id="log-dialog">
+  <div class="dialog-head">
+    <h2 id="log-title">Log</h2>
+    <button class="btn ghost small" id="log-close" type="button">Close</button>
+  </div>
+  <pre id="log-content"></pre>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+
+  var STATUS_LABELS = {
+    queued: "Queued",
+    downloading: "Downloading",
+    done: "Done",
+    failed: "Failed",
+    canceled: "Canceled"
+  };
+
+  var state = {
+    jobs: [],
+    stats: {},
+    settings: {},
+    fingerprint: null,
+    loading: false,
+    logJobId: null
+  };
+
+  var urlsInput = document.getElementById("urls");
+  var nameInput = document.getElementById("name");
+  var addForm = document.getElementById("add-form");
+  var addBtn = document.getElementById("add-btn");
+  var formError = document.getElementById("form-error");
+  var jobsEl = document.getElementById("jobs");
+  var emptyEl = document.getElementById("empty");
+  var clearBtn = document.getElementById("clear-finished");
+  var settingsLine = document.getElementById("settings-line");
+  var connState = document.getElementById("conn-state");
+  var logDialog = document.getElementById("log-dialog");
+  var logTitle = document.getElementById("log-title");
+  var logContent = document.getElementById("log-content");
+  var logClose = document.getElementById("log-close");
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function formatBytes(value) {
+    if (value === null || value === undefined || isNaN(value)) return null;
+    var n = Number(value);
+    if (n < 1024) return n + " B";
+    var units = ["KB", "MB", "GB", "TB"];
+    var i = -1;
+    do { n /= 1024; i++; } while (n >= 1024 && i < units.length - 1);
+    return n.toFixed(n >= 100 ? 0 : 1) + " " + units[i];
+  }
+
+  function formatEta(seconds) {
+    if (seconds === null || seconds === undefined || isNaN(seconds) || seconds < 0) return null;
+    seconds = Math.round(seconds);
+    var h = Math.floor(seconds / 3600);
+    var m = Math.floor((seconds % 3600) / 60);
+    var s = seconds % 60;
+    function pad(v) { return v < 10 ? "0" + v : String(v); }
+    if (h > 0) return h + ":" + pad(m) + ":" + pad(s);
+    return pad(m) + ":" + pad(s);
+  }
+
+  async function api(url, options) {
+    options = options || {};
+    var opts = { method: options.method || "GET", headers: {} };
+    if (options.body !== undefined) {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(options.body);
+    }
+    var response = await fetch(url, opts);
+    var data = null;
+    try { data = await response.json(); } catch (err) { data = null; }
+    if (!response.ok) {
+      throw new Error((data && data.error) || ("Request failed (" + response.status + ")"));
+    }
+    return data;
+  }
+
+  function actionButton(id, action, label, className) {
+    var button = el("button", className || "btn small", label);
+    button.type = "button";
+    button.dataset.action = action;
+    button.dataset.id = String(id);
+    return button;
+  }
+
+  function renderStats() {
+    ["queued", "downloading", "done", "failed", "canceled"].forEach(function (key) {
+      var node = document.getElementById("stat-" + key);
+      if (node) node.textContent = String(state.stats[key] || 0);
+    });
+    var finished = (state.stats.done || 0) + (state.stats.failed || 0) + (state.stats.canceled || 0);
+    clearBtn.disabled = finished === 0;
+  }
+
+  function renderSettings() {
+    var parts = [];
+    if (state.settings.output_dir) parts.push("Saving to " + state.settings.output_dir);
+    if (state.settings.max_concurrent) parts.push("up to " + state.settings.max_concurrent + " parallel download" + (state.settings.max_concurrent === 1 ? "" : "s"));
+    settingsLine.textContent = parts.length ? parts.join(" · ") : "Ready";
+  }
+
+  function progressBlock(job) {
+    var progress = job.progress || {};
+    var percent = (typeof progress.percent === "number") ? Math.max(0, Math.min(100, progress.percent)) : null;
+    var bar = el("div", "progress" + (percent === null ? " indeterminate" : ""));
+    var fill = el("div", "progress-fill");
+    if (percent !== null) fill.style.width = percent + "%";
+    bar.appendChild(fill);
+    if (percent !== null) {
+      bar.setAttribute("role", "progressbar");
+      bar.setAttribute("aria-valuemin", "0");
+      bar.setAttribute("aria-valuemax", "100");
+      bar.setAttribute("aria-valuenow", String(Math.round(percent)));
+    }
+
+    var parts = [];
+    if (percent !== null) parts.push(percent.toFixed(percent < 10 ? 1 : 0) + "%");
+    if (progress.downloaded_bytes !== null && progress.downloaded_bytes !== undefined) {
+      var downloaded = formatBytes(progress.downloaded_bytes);
+      if (progress.total_bytes) {
+        parts.push(downloaded + " / " + formatBytes(progress.total_bytes));
+      } else {
+        parts.push(downloaded);
+      }
+    }
+    if (progress.speed) parts.push(formatBytes(progress.speed) + "/s");
+    if (progress.eta !== null && progress.eta !== undefined) {
+      var eta = formatEta(progress.eta);
+      if (eta) parts.push("ETA " + eta);
+    }
+    if (progress.fragment_count && progress.fragment_index !== null && progress.fragment_index !== undefined) {
+      parts.push("fragment " + progress.fragment_index + "/" + progress.fragment_count);
+    }
+    var meta = el("div", "job-meta", parts.length ? parts.join(" · ") : "Starting…");
+    var wrap = el("div");
+    wrap.append(bar, meta);
+    return wrap;
+  }
+
+  function renderJob(job) {
+    var card = el("article", "job status-" + job.status);
+    var head = el("div", "job-head");
+    head.appendChild(el("span", "pill pill-" + job.status, STATUS_LABELS[job.status] || job.status));
+
+    var title = el("div", "job-title");
+    var titleText = job.filename || job.name || (job.status === "queued" ? "Waiting in queue" : "Resolving link…");
+    var nameNode = el("span", "job-name", titleText);
+    nameNode.title = titleText;
+    title.appendChild(nameNode);
+    head.appendChild(title);
+    head.appendChild(el("span", "job-id", "#" + job.id));
+    card.appendChild(head);
+    card.appendChild(el("div", "job-url", job.url));
+
+    if (job.status === "downloading") {
+      card.appendChild(progressBlock(job));
+    } else if (job.status === "queued") {
+      card.appendChild(el("div", "job-meta", "Waiting for the current download to finish…"));
+    } else if (job.status === "failed") {
+      card.appendChild(el("div", "job-error", job.error || "Download failed"));
+    }
+
+    var actions = el("div", "job-actions");
+    if (job.status === "queued" || job.status === "downloading") {
+      actions.appendChild(actionButton(job.id, "cancel", "Cancel", "btn ghost small danger"));
+    }
+    if (job.status === "failed" || job.status === "canceled") {
+      actions.appendChild(actionButton(job.id, "retry", "Retry", "btn small"));
+    }
+    actions.appendChild(actionButton(job.id, "log", "Log", "btn ghost small"));
+    if (job.status !== "downloading") {
+      actions.appendChild(actionButton(job.id, "remove", "Remove", "btn ghost small danger"));
+    }
+    card.appendChild(actions);
+    return card;
+  }
+
+  function sortJobs(jobs) {
+    var rank = { downloading: 0, queued: 1, failed: 2, canceled: 3, done: 4 };
+    return jobs.slice().sort(function (a, b) {
+      var ra = rank[a.status] === undefined ? 9 : rank[a.status];
+      var rb = rank[b.status] === undefined ? 9 : rank[b.status];
+      if (ra !== rb) return ra - rb;
+      if (ra <= 1) return a.id - b.id;
+      return b.id - a.id;
+    });
+  }
+
+  function render() {
+    renderStats();
+    renderSettings();
+    jobsEl.textContent = "";
+    var sorted = sortJobs(state.jobs);
+    if (!sorted.length) {
+      emptyEl.hidden = false;
+      return;
+    }
+    emptyEl.hidden = true;
+    sorted.forEach(function (job) {
+      jobsEl.appendChild(renderJob(job));
+    });
+  }
+
+  async function refreshLog() {
+    var id = state.logJobId;
+    if (id === null) return;
+    try {
+      var data = await api("/api/jobs/" + id + "/log");
+      if (state.logJobId !== id) return;
+      logContent.textContent = data.log || "(no output yet)";
+      logContent.scrollTop = logContent.scrollHeight;
+    } catch (err) {
+      if (state.logJobId === id && /not found/i.test(err.message)) closeLog();
+    }
+  }
+
+  function openLog(id) {
+    var job = null;
+    state.jobs.forEach(function (item) { if (item.id === id) job = item; });
+    state.logJobId = id;
+    logTitle.textContent = "Log · job #" + id + (job && job.filename ? " — " + job.filename : "");
+    logContent.textContent = "Loading…";
+    if (typeof logDialog.showModal === "function") {
+      if (!logDialog.open) logDialog.showModal();
+    } else {
+      logDialog.setAttribute("open", "");
+    }
+    refreshLog();
+  }
+
+  function closeLog() {
+    state.logJobId = null;
+    if (typeof logDialog.close === "function" && logDialog.open) {
+      logDialog.close();
+    } else {
+      logDialog.removeAttribute("open");
+    }
+  }
+
+  async function refresh() {
+    if (state.loading) return;
+    state.loading = true;
+    try {
+      var data = await api("/api/jobs");
+      connState.hidden = true;
+      state.jobs = data.jobs || [];
+      state.stats = data.stats || {};
+      state.settings = data.settings || {};
+      var fingerprint = JSON.stringify([state.jobs, state.stats, state.settings]);
+      if (fingerprint !== state.fingerprint) {
+        state.fingerprint = fingerprint;
+        render();
+      }
+      if (state.logJobId !== null) refreshLog();
+    } catch (err) {
+      connState.hidden = false;
+    } finally {
+      state.loading = false;
+    }
+  }
+
+  function showFormError(message) {
+    formError.textContent = message;
+    formError.hidden = false;
+  }
+
+  function clearFormError() {
+    formError.hidden = true;
+    formError.textContent = "";
+  }
+
+  addForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    clearFormError();
+    var urls = urlsInput.value.trim();
+    if (!urls) {
+      showFormError("Paste at least one video link.");
+      return;
+    }
+    addBtn.disabled = true;
+    try {
+      await api("/api/jobs", { method: "POST", body: { urls: urls, name: nameInput.value.trim() } });
+      urlsInput.value = "";
+      nameInput.value = "";
+      await refresh();
+    } catch (err) {
+      showFormError(err.message || "Could not add download.");
+    } finally {
+      addBtn.disabled = false;
+      urlsInput.focus();
+    }
+  });
+
+  urlsInput.addEventListener("keydown", function (event) {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      if (!addBtn.disabled) addForm.requestSubmit ? addForm.requestSubmit() : addForm.dispatchEvent(new Event("submit", { cancelable: true }));
+    }
+  });
+
+  jobsEl.addEventListener("click", async function (event) {
+    var button = event.target.closest("button[data-action]");
+    if (!button) return;
+    var id = button.dataset.id;
+    var action = button.dataset.action;
+    if (action === "log") {
+      openLog(Number(id));
+      return;
+    }
+    button.disabled = true;
+    try {
+      if (action === "cancel") {
+        await api("/api/jobs/" + id + "/cancel", { method: "POST" });
+      } else if (action === "retry") {
+        await api("/api/jobs/" + id + "/retry", { method: "POST" });
+      } else if (action === "remove") {
+        await api("/api/jobs/" + id, { method: "DELETE" });
+      }
+      await refresh();
+    } catch (err) {
+      window.alert(err.message || "Action failed");
+      button.disabled = false;
+    }
+  });
+
+  clearBtn.addEventListener("click", async function () {
+    clearBtn.disabled = true;
+    try {
+      await api("/api/jobs/clear", { method: "POST", body: {} });
+      await refresh();
+    } catch (err) {
+      window.alert(err.message || "Could not clear finished jobs");
+    }
+  });
+
+  logClose.addEventListener("click", closeLog);
+  logDialog.addEventListener("close", function () { state.logJobId = null; });
+  logDialog.addEventListener("click", function (event) {
+    if (event.target === logDialog) closeLog();
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) refresh();
+  });
+
+  refresh();
+  window.setInterval(refresh, 1500);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+services:
+  voe-dl:
+    image: ghcr.io/p4ul17/voe-dl:latest
+    build: .
+    container_name: voe-dl
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      VOE_DL_MAX_CONCURRENT: "1"
+      # VOE_DL_AUTH_USER: admin
+      # VOE_DL_AUTH_PASSWORD: change-me
+      # VOE_DL_PROXY: http://proxy.example:8080
+    volumes:
+      - ./downloads:/downloads
+      - ./data:/data
