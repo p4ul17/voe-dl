@@ -308,7 +308,6 @@ class ApiTests(WebApiTestCase):
     def test_removing_queued_job(self):
         # Never started, so jobs stay queued.
         self.manager.stop()
-        self.addCleanup(lambda: None)
         self.manager2 = web.QueueManager(self.config)
         self.addCleanup(self.manager2.stop)
         self.server.manager = self.manager2

@@ -377,7 +377,14 @@
     head.appendChild(el("span", "pill pill-" + job.status, STATUS_LABELS[job.status] || job.status));
 
     var title = el("div", "job-title");
-    var titleText = job.filename || job.name || (job.status === "queued" ? "Waiting in queue" : "Resolving link…");
+    var fallbackTitle = {
+      queued: "Waiting in queue",
+      downloading: "Resolving link…",
+      done: "Download complete",
+      failed: "Download failed",
+      canceled: "Download canceled"
+    }[job.status] || "Job #" + job.id;
+    var titleText = job.filename || job.name || fallbackTitle;
     var nameNode = el("span", "job-name", titleText);
     nameNode.title = titleText;
     title.appendChild(nameNode);
